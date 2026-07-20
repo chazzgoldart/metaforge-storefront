@@ -7,6 +7,11 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import {
+  LOCKED_ROTATIONS,
+  resolveInitialRotation,
+  setCalibrationHudActive,
+} from './rotation-utils.mjs';
 
 /* ═══════════════════════════════════════════════════════════
    Global loading tracker — all scenes register their progress
@@ -113,6 +118,7 @@ function createFloatingScene({
   hudLabel = '',
   lightBoost = 1.0,   // multiplier for all lights
   exposure   = 1.05,  // tone-mapping exposure
+  defaultRotation = { y: 0, x: 0 },
 }) {
   if (!canvas) return;
   const parent = canvas.parentElement;
@@ -182,10 +188,11 @@ function createFloatingScene({
   scene.add(pivot);
 
   /* ── Saved rotation (persists across refreshes) ── */
-  let saved = { y: 0, x: 0 };
-  try { saved = JSON.parse(localStorage.getItem(saveKey)) || saved; } catch {}
-  let userRotY = saved.y || 0;
-  let userRotX = saved.x || 0;
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(saveKey)); } catch {}
+  const initialRotation = resolveInitialRotation(defaultRotation, saved, showControls);
+  let userRotY = initialRotation.y || 0;
+  let userRotX = initialRotation.x || 0;
 
   /* ── Load model ── */
   const loader = new GLTFLoader();
@@ -262,6 +269,7 @@ function createFloatingScene({
         backdrop-filter: blur(10px);
       `;
       hud.innerHTML = `${hudLabel ? hudLabel + ' · ' : ''}↑↓←→ rotate · Shift = fine · R = reset · L = lock-in &nbsp; <b class="rot-vals">Y:0° X:0°</b>`;
+      hud.hidden = true;
       document.body.appendChild(hud);
     }
     const valsEl = hud.querySelector('.rot-vals');
@@ -279,7 +287,14 @@ function createFloatingScene({
     // Only respond to keys when the scene is visible (in viewport)
     let isActive = false;
     const io = new IntersectionObserver((entries) => {
-      entries.forEach(en => { isActive = en.isIntersecting; });
+      entries.forEach((en) => {
+        isActive = en.isIntersecting;
+        setCalibrationHudActive(
+          hud,
+          isActive,
+          [...document.querySelectorAll('[id^="rot-hud-"]')]
+        );
+      });
     }, { threshold: 0.25 });
     io.observe(parent);
 
@@ -352,6 +367,7 @@ createFloatingScene({
   modelPath: 'images/floating-above.glb',
   saveKey: 'mf_hero_rot',
   showControls: false,
+  defaultRotation: LOCKED_ROTATIONS.hero,
   targetSize: 1.8,
 });
 
@@ -361,6 +377,7 @@ createFloatingScene({
   modelPath: 'images/futuristic-mask.glb',
   saveKey: 'mf_mask_rot',
   showControls: false,
+  defaultRotation: LOCKED_ROTATIONS.mask,
   targetSize: 1.8,
   lightBoost: 1.8,
   exposure: 1.35,
@@ -371,8 +388,8 @@ createFloatingScene({
   canvas: document.getElementById('portal-bot-3d'),
   modelPath: 'images/bot.glb',
   saveKey: 'mf_bot_rot',
-  showControls: true,
-  hudLabel: 'BOT',
+  showControls: false,
+  defaultRotation: LOCKED_ROTATIONS.bot,
   targetSize: 1.8,
   lightBoost: 1.4,
   exposure: 1.2,
@@ -383,8 +400,8 @@ createFloatingScene({
   canvas: document.getElementById('portal-xn-3d'),
   modelPath: 'images/xnormie.glb',
   saveKey: 'mf_xn_rot',
-  showControls: true,
-  hudLabel: 'XN',
+  showControls: false,
+  defaultRotation: LOCKED_ROTATIONS.xn,
   targetSize: 1.8,
   lightBoost: 1.4,
   exposure: 1.2,
