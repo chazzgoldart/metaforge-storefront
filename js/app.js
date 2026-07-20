@@ -8,30 +8,10 @@
    - Reveal-on-scroll
    ═══════════════════════════════════════════════════════════ */
 
-/* ───────────── Catalog ───────────── */
-const CATALOG = [
-  // L1L B0TZ — retro-futuristic salvage units
-  { id: 'lb-001', archive: 'l1lbotz', sku: 'LB-001', name: 'TV-HEAD UNIT 01',  price: 89,  edition: '01 / 24' },
-  { id: 'lb-002', archive: 'l1lbotz', sku: 'LB-002', name: 'RUST PROPHET',     price: 94,  edition: '02 / 24' },
-  { id: 'lb-003', archive: 'l1lbotz', sku: 'LB-003', name: 'ANTENNA SAINT',    price: 119, edition: '03 / 24' },
-  { id: 'lb-004', archive: 'l1lbotz', sku: 'LB-004', name: 'STATIC PILGRIM',   price: 99,  edition: '04 / 24' },
-  { id: 'lb-005', archive: 'l1lbotz', sku: 'LB-005', name: 'SIGNAL SCAVENGER', price: 109, edition: '05 / 24' },
-  { id: 'lb-006', archive: 'l1lbotz', sku: 'LB-006', name: 'CRT MENDICANT',    price: 129, edition: '06 / 24' },
+import { ARCHIVE_LABELS, CATALOG } from './catalog.mjs';
 
-  // XNORMIES — gritty disruptive pixel-art figures
-  { id: 'xn-001', archive: 'xnormies', sku: 'XN-001', name: 'NORMIE / 8-BIT',   price: 79,  edition: '01 / 18' },
-  { id: 'xn-002', archive: 'xnormies', sku: 'XN-002', name: 'OFFLINE OPHELIA',  price: 84,  edition: '02 / 18' },
-  { id: 'xn-003', archive: 'xnormies', sku: 'XN-003', name: 'GRAYBLOCK ANTON', price: 89,  edition: '03 / 18' },
-  { id: 'xn-004', archive: 'xnormies', sku: 'XN-004', name: 'BUFFER OVERFLOW', price: 99,  edition: '04 / 18' },
-  { id: 'xn-005', archive: 'xnormies', sku: 'XN-005', name: 'NULL POINTER',    price: 79,  edition: '05 / 18' },
-  { id: 'xn-006', archive: 'xnormies', sku: 'XN-006', name: 'GHOST IN BIT',    price: 109, edition: '06 / 18' },
-];
-
-const ARCHIVE_LABELS = {
-  all: 'All Units',
-  l1lbotz: 'L1L B0TZ',
-  xnormies: 'XNORMIES',
-};
+// Design-preview state until final catalog models and production details arrive.
+const CATALOG_READY = false;
 
 /* ───────────── Cart State ───────────── */
 const FORGE_FEE_PCT = 0.08; // 8% forge/fulfillment fee
@@ -117,7 +97,7 @@ function renderGallery(filter = 'all') {
     : CATALOG.filter(i => i.archive === filter);
 
   grid.innerHTML = items.map(item => `
-    <article class="card reveal" data-archive="${item.archive}" data-id="${item.id}">
+    <article class="card${CATALOG_READY ? '' : ' card--placeholder'} reveal" data-archive="${item.archive}" data-id="${item.id}">
       <div class="card-inner">
         <div class="card-media">
           <div class="card-meta">
@@ -125,7 +105,10 @@ function renderGallery(filter = 'all') {
             <span>${item.edition}</span>
           </div>
           <div class="card-render">
-            <div class="card-render-mark"><span>${item.archive === 'l1lbotz' ? '◐' : '▣'}</span></div>
+            <div class="card-render-mark">
+              <span>${item.sku.split('-')[1]}</span>
+              ${CATALOG_READY ? '' : '<small>MODEL SLOT</small>'}
+            </div>
           </div>
           <div class="card-overlay"></div>
           <div class="card-scan"></div>
@@ -133,9 +116,9 @@ function renderGallery(filter = 'all') {
         <div class="card-info">
           <span class="card-archive">// ${ARCHIVE_LABELS[item.archive].toUpperCase()}</span>
           <span class="card-name">${item.name}</span>
-          <span class="card-price">${fmt(item.price)} USD</span>
-          <button class="forge-btn" data-add="${item.id}">
-            <span>INITIATE FORGE</span>
+          <span class="card-price">${CATALOG_READY ? `${fmt(item.price)} USD` : 'EDITION DETAILS PENDING'}</span>
+          <button class="forge-btn" data-add="${item.id}" ${CATALOG_READY ? '' : 'disabled'}>
+            <span>${CATALOG_READY ? 'INITIATE FORGE' : 'MODEL PENDING'}</span>
             <svg viewBox="0 0 24 24" width="12" height="12"><path d="M5 12h14M13 5l7 7-7 7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
           </button>
         </div>
@@ -171,6 +154,7 @@ function bindCards() {
     });
 
     const btn = card.querySelector('.forge-btn');
+    if (btn.disabled) return;
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       const id = btn.dataset.add;
@@ -250,7 +234,35 @@ function closeDrawer() { drawer.classList.remove('open'); veil.classList.remove(
 document.getElementById('open-cart').addEventListener('click', openDrawer);
 document.getElementById('close-cart').addEventListener('click', closeDrawer);
 veil.addEventListener('click', closeDrawer);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+/* ───────────── Mobile Navigation ───────────── */
+const menuToggle = document.getElementById('menu-toggle');
+const mobileNav = document.getElementById('mobile-nav');
+
+function setMobileMenu(open) {
+  menuToggle.setAttribute('aria-expanded', String(open));
+  menuToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+  mobileNav.hidden = !open;
+  document.body.classList.toggle('menu-open', open);
+}
+
+menuToggle.addEventListener('click', () => {
+  setMobileMenu(menuToggle.getAttribute('aria-expanded') !== 'true');
+});
+
+mobileNav.addEventListener('click', (e) => {
+  if (e.target.closest('a')) setMobileMenu(false);
+});
+
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 720) setMobileMenu(false);
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  closeDrawer();
+  setMobileMenu(false);
+});
 
 /* ───────────── Checkout payload ───────────── */
 checkoutBtn.addEventListener('click', () => {

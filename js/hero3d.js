@@ -12,6 +12,7 @@ import {
   resolveInitialRotation,
   setCalibrationHudActive,
 } from './rotation-utils.mjs';
+import { createLoadGate } from './scene-loading.mjs';
 
 /* ═══════════════════════════════════════════════════════════
    Global loading tracker — all scenes register their progress
@@ -119,6 +120,7 @@ function createFloatingScene({
   lightBoost = 1.0,   // multiplier for all lights
   exposure   = 1.05,  // tone-mapping exposure
   defaultRotation = { y: 0, x: 0 },
+  eager = false,
 }) {
   if (!canvas) return;
   const parent = canvas.parentElement;
@@ -171,7 +173,7 @@ function createFloatingScene({
   pulseB.position.set(-1.5, -0.8, 1.2);
   scene.add(pulseB);
 
-  const pulseC = new THREE.PointLight(0x7ef0c0, 3 * B, 8, 2);
+  const pulseC = new THREE.PointLight(0x4b8cff, 3 * B, 8, 2);
   pulseC.position.set(0, 1.6, -1.5);
   scene.add(pulseC);
 
@@ -195,63 +197,80 @@ function createFloatingScene({
   let userRotX = initialRotation.x || 0;
 
   /* ── Load model ── */
-  const loader = new GLTFLoader();
   let model = null;
   let modelReady = false;
 
-  // Register this scene with the global loader UI
-  LOADER.register(saveKey);
+  const startLoading = createLoadGate(() => {
+    const loader = new GLTFLoader();
+    canvas.classList.add('loading');
+    if (eager) LOADER.register(saveKey);
 
-  loader.load(
-    modelPath,
-    (gltf) => {
-      model = gltf.scene;
-      const box = new THREE.Box3().setFromObject(model);
-      const size = new THREE.Vector3();
-      const center = new THREE.Vector3();
-      box.getSize(size);
-      box.getCenter(center);
-      model.position.sub(center);
+    loader.load(
+      modelPath,
+      (gltf) => {
+        model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+        model.position.sub(center);
 
-      const maxDim = Math.max(size.x, size.y, size.z);
-      const scale = targetSize / maxDim;
-      model.scale.setScalar(scale);
-      model.rotation.set(0, 0, 0);
+        const maxDim = Math.max(size.x, size.y, size.z);
+        const scale = targetSize / maxDim;
+        model.scale.setScalar(scale);
+        model.rotation.set(0, 0, 0);
 
-      model.traverse((o) => {
-        if (o.isMesh && o.material) {
-          const mats = Array.isArray(o.material) ? o.material : [o.material];
-          mats.forEach((m) => {
-            if ('metalness' in m) m.metalness = Math.max(m.metalness ?? 0, 0.65);
-            if ('roughness' in m) m.roughness = Math.min(m.roughness ?? 1, 0.35);
-            m.envMapIntensity = 1.3;
-          });
+        model.traverse((o) => {
+          if (o.isMesh && o.material) {
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            mats.forEach((m) => {
+              if ('metalness' in m) m.metalness = Math.max(m.metalness ?? 0, 0.65);
+              if ('roughness' in m) m.roughness = Math.min(m.roughness ?? 1, 0.35);
+              m.envMapIntensity = 1.3;
+            });
+          }
+        });
+
+        pivot.add(model);
+        modelReady = true;
+        canvas.classList.remove('loading');
+        canvas.classList.add('ready');
+        if (eager) LOADER.finish(saveKey);
+      },
+      (evt) => {
+        if (!eager) return;
+        if (evt && evt.lengthComputable) {
+          LOADER.update(saveKey, evt.loaded, evt.total);
+        } else if (evt) {
+          LOADER.update(saveKey, evt.loaded || 0, 0);
         }
-      });
-
-      pivot.add(model);
-      modelReady = true;
-      canvas.classList.add('ready');
-      LOADER.finish(saveKey);
-    },
-    (evt) => {
-      // Real download progress (when Content-Length is available)
-      if (evt && evt.lengthComputable) {
-        LOADER.update(saveKey, evt.loaded, evt.total);
-      } else if (evt) {
-        LOADER.update(saveKey, evt.loaded || 0, 0);
+      },
+      (err) => {
+        console.warn(`GLB load failed for ${modelPath}, using fallback:`, err);
+        const geo = new THREE.TorusKnotGeometry(0.7, 0.22, 180, 32);
+        const mat = new THREE.MeshStandardMaterial({ color: 0xd0d8ea, metalness: 0.95, roughness: 0.15 });
+        model = new THREE.Mesh(geo, mat);
+        pivot.add(model);
+        modelReady = true;
+        canvas.classList.remove('loading');
+        canvas.classList.add('ready');
+        if (eager) LOADER.finish(saveKey);
       }
-    },
-    (err) => {
-      console.warn(`GLB load failed for ${modelPath}, using fallback:`, err);
-      const geo = new THREE.TorusKnotGeometry(0.7, 0.22, 180, 32);
-      const mat = new THREE.MeshStandardMaterial({ color: 0xd0d8ea, metalness: 0.95, roughness: 0.15 });
-      model = new THREE.Mesh(geo, mat);
-      pivot.add(model);
-      modelReady = true;
-      LOADER.finish(saveKey);
-    }
-  );
+    );
+  });
+
+  if (eager) {
+    startLoading();
+  } else {
+    const loadObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        startLoading();
+        loadObserver.disconnect();
+      }
+    }, { threshold: 0.05 });
+    loadObserver.observe(parent);
+  }
 
   /* ── HUD + keyboard controls (optional) ── */
   if (showControls) {
@@ -311,8 +330,8 @@ function createFloatingScene({
         const yd = (userRotY * 180 / Math.PI).toFixed(1);
         const xd = (userRotX * 180 / Math.PI).toFixed(1);
         console.log(`%c🔒 ${saveKey} → Y:${yd}° X:${xd}°`,
-          'background:#6effb0;color:#000;padding:6px 12px;font-weight:700;border-radius:4px;');
-        hud.style.borderColor = '#6effb0';
+          'background:#4b8cff;color:#fff;padding:6px 12px;font-weight:700;border-radius:4px;');
+        hud.style.borderColor = '#4b8cff';
         setTimeout(() => hud.style.borderColor = 'rgba(255,255,255,0.14)', 800);
       }
       updateHud();
@@ -368,6 +387,7 @@ createFloatingScene({
   saveKey: 'mf_hero_rot',
   showControls: false,
   defaultRotation: LOCKED_ROTATIONS.hero,
+  eager: true,
   targetSize: 1.8,
 });
 

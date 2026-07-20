@@ -51,7 +51,16 @@
       <span class="hdr-cart-label">FORGE QUEUE</span>
       <span class="hdr-cart-count" id="cart-count">0</span>
     </button>
+    <button class="hdr-menu" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-nav">
+      <span></span><span></span>
+    </button>
   </header>
+
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <a href="#archives"><span>01</span>Archives</a>
+    <a href="#gallery"><span>02</span>Gallery</a>
+    <a href="#manifest"><span>03</span>Manifest</a>
+  </nav>
 
   <!-- ───────────── HERO ───────────── -->
   <section class="hero" id="top">
@@ -76,8 +85,8 @@
       </h1>
 
       <p class="hero-sub">
-        A curated digital archive of forged figurines.<br/>
-        Real-time fabrication. Limited edition. Shipped worldwide.
+        An evolving digital archive of collectible 3D figurines.<br/>
+        Original worlds, digital sculptures, and future physical editions.
       </p>
 
       <div class="hero-cta">
@@ -90,12 +99,12 @@
 
       <div class="hero-marquee">
         <div class="track">
-          <span>FORGED ON DEMAND</span><span>·</span>
-          <span>RESIN · CHROME · POLYMER</span><span>·</span>
-          <span>GLOBAL FULFILLMENT NETWORK</span><span>·</span>
-          <span>FORGED ON DEMAND</span><span>·</span>
-          <span>RESIN · CHROME · POLYMER</span><span>·</span>
-          <span>GLOBAL FULFILLMENT NETWORK</span><span>·</span>
+          <span>COLLECTIONS IN DEVELOPMENT</span><span>·</span>
+          <span>DIGITAL SCULPTS · FUTURE PHYSICAL EDITIONS</span><span>·</span>
+          <span>ORIGINAL WORLDS · LIMITED RELEASES</span><span>·</span>
+          <span>COLLECTIONS IN DEVELOPMENT</span><span>·</span>
+          <span>DIGITAL SCULPTS · FUTURE PHYSICAL EDITIONS</span><span>·</span>
+          <span>ORIGINAL WORLDS · LIMITED RELEASES</span><span>·</span>
         </div>
       </div>
     </div>
@@ -105,7 +114,7 @@
   <section class="showcase" id="showcase">
     <div class="showcase-meta">
       <span>// FORGE.SPECIMEN.01</span>
-      <span>RENDERED IN REAL-TIME · WEBGL</span>
+      <span>REAL-TIME WEBGL</span>
     </div>
     <div class="showcase-float">
       <div class="hero-float-light"></div>
@@ -137,9 +146,9 @@
           <h3 class="portal-name">L1L B0TZ</h3>
           <p class="portal-desc">Retro-futuristic. Weathered. Industrial sci-fi. TV-head salvage units rendered in oxidized chrome.</p>
           <div class="portal-stats">
-            <span><i>UNITS</i> 24</span>
-            <span><i>TIER</i> ARCH-01</span>
-            <span><i>STATUS</i> ACTIVE</span>
+            <span><i>UNITS</i> TBD</span>
+            <span><i>PHASE</i> DESIGN</span>
+            <span><i>STATUS</i> BUILDING</span>
           </div>
           <span class="portal-enter">
             ENTER ARCHIVE
@@ -157,9 +166,9 @@
           <h3 class="portal-name">XNORMIES</h3>
           <p class="portal-desc">Gritty. Human-centric. Disruptive. Pixel-art figures forged in defiance of the algorithm.</p>
           <div class="portal-stats">
-            <span><i>UNITS</i> 18</span>
-            <span><i>TIER</i> ARCH-02</span>
-            <span><i>STATUS</i> ACTIVE</span>
+            <span><i>UNITS</i> TBD</span>
+            <span><i>PHASE</i> DESIGN</span>
+            <span><i>STATUS</i> BUILDING</span>
           </div>
           <span class="portal-enter">
             ENTER ARCHIVE
@@ -184,6 +193,11 @@
       </div>
     </div>
 
+    <div class="catalog-status" role="note">
+      <span class="catalog-status-label">// CATALOG.FRAMEWORK</span>
+      <p>Collection structure is online. Final model renders, editions, and production details will populate these reserved slots.</p>
+    </div>
+
     <div class="grid" id="grid"><!-- JS renders --></div>
   </section>
 
@@ -192,16 +206,16 @@
     <span class="eyebrow">// MANIFEST</span>
     <h2 class="manifest-title">Forged in defiance<br/>of the algorithm.</h2>
     <p class="manifest-body">
-      METAFORGE is a real-time fabrication studio. Every figurine is printed on demand through a distributed
-      network of certified partners — museum-grade resin, hand-finished, shipped in 48-72 hours.
-      Limited drops. Numbered editions. Permanent archive.
+      METAFORGE is a digital archive and fabrication concept for collectible 3D figures. Each collection begins
+      as a sculpted world, designed for future physical editions, finishes, and limited releases. Models,
+      materials, pricing, and production details will be published as each unit enters the forge.
     </p>
     <a href="mailto:contact@metaforge.studio" class="manifest-mail">contact@metaforge.studio</a>
   </section>
 
   <footer class="ftr">
     <span>© 2026 METAFORGE</span>
-    <span class="mono">SYS // v1.0 · ALL UNITS FORGED ON DEMAND</span>
+    <span class="mono">SYS // v1.0 · ARCHIVE UNDER CONSTRUCTION</span>
   </footer>
 
   <!-- ───────────── FORGE QUEUE (Cart Drawer) ───────────── -->
@@ -235,7 +249,7 @@
         <span>PROCEED TO CHECKOUT</span>
         <svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12h14M13 5l7 7-7 7" stroke="currentColor" stroke-width="2" fill="none"/></svg>
       </button>
-      <p class="drawer-fineprint">Secure payload · Stripe-ready · Worldwide shipping</p>
+      <p class="drawer-fineprint">Checkout activates when production details are finalized</p>
     </footer>
   </aside>
 
@@ -245,8 +259,8 @@
   <script type="importmap">
   {
     "imports": {
-      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/three/addons/"
     }
   }
   </script>
